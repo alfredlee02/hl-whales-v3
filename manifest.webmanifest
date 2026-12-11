@@ -1,0 +1,18 @@
+{
+  "name": "豬髀 多空雷達 v2",
+  "short_name": "豬髀雷達v2",
+  "description": "HL BTC perp 官方 cohort 多空 + 清算觀察 + 自建 300 名單",
+  "lang": "zh-HK",
+  "start_url": "./",
+  "scope": "./",
+  "id": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0e1014",
+  "theme_color": "#0e1014",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

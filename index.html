@@ -1,0 +1,836 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>豬髀 多空雷達 v2</title>
+<meta name="theme-color" content="#0e1014">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="豬髀雷達v2">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+  :root{--bg:#0e1014;--card:#161a21;--line:#252b36;--fg:#e7eaf0;--dim:#8a92a2;--up:#2fbf71;--dn:#ef5b5b;--acc:#4c8dff;--warn:#f0b429}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"PingFang HK","Noto Sans CJK TC",sans-serif}
+  .wrap{max-width:1080px;margin:0 auto;padding:16px 14px 56px}
+  h1{font-size:18px;margin:0 0 2px}
+  h2{font-size:14px;margin:0}
+  .sub{color:var(--dim);font-size:12px;margin-bottom:8px}
+  .cdbar{height:3px;background:#1b1f27;border-radius:2px;overflow:hidden;margin:0 0 14px}
+  .cdbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#4c8dff,#2fbf71);transition:width .9s linear}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  .card .k{color:var(--dim);font-size:11px}
+  .card .v{font-size:17px;font-weight:600;margin-top:2px;font-variant-numeric:tabular-nums}
+  .up{color:var(--up)}.dn{color:var(--dn)}.dim{color:var(--dim)}.warn{color:var(--warn)}
+  .sec{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:14px}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+  button{background:#1c2029;color:var(--fg);border:1px solid var(--line);border-radius:7px;padding:5px 10px;font-size:12px;cursor:pointer}
+  button.on{border-color:var(--acc);color:var(--acc)}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+  th{color:var(--dim);font-weight:500;font-size:12px}
+  th:first-child,td:first-child{text-align:left}
+  .tbl{overflow-x:auto}
+  .coh{display:grid;grid-template-columns:170px 1fr 120px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+  .coh .nm{font-size:13px}
+  .coh .nm small{display:block;color:var(--dim);font-size:11px}
+  .dbar{position:relative;height:16px;background:#1b1f27;border-radius:4px;overflow:hidden}
+  .dbar i{position:absolute;top:0;bottom:0}
+  .dbar .l{left:50%;background:var(--up)}
+  .dbar .s{right:50%;background:var(--dn)}
+  .dbar .mid{left:50%;width:1px;background:#555}
+  .coh .net{text-align:right;font-size:13px;font-variant-numeric:tabular-nums}
+  .coh .net small{display:block;color:var(--dim);font-size:11px}
+  .pill{display:inline-block;padding:1px 6px;border-radius:999px;font-size:11px;border:1px solid var(--line);color:var(--dim)}
+  .foot{color:var(--dim);font-size:11px;line-height:1.7;margin-top:8px}
+  ul.cav{margin:6px 0 0;padding-left:18px;color:var(--dim);font-size:12px}
+  .ctl{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px}
+  .ctl label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--dim)}
+  .ctl select{background:#1c2029;color:var(--fg);border:1px solid var(--line);border-radius:7px;padding:4px 8px;font-size:12px}
+  .ladder{overflow-x:auto;margin-bottom:14px}
+  .ladder svg{display:block;width:100%;height:auto;min-width:660px}
+  /* 橫向：跟容器闊度，唔強制 min-width，手機唔使橫刮 */
+  .ladder.hmode{overflow-x:hidden}
+  .ladder.hmode svg{min-width:0;width:100%;max-width:100%}
+  .dist{overflow-x:auto}
+  .dist svg{display:block;width:100%;height:auto;min-width:520px}
+  .ladder text,.dist text{font-variant-numeric:tabular-nums}
+  .lg-w{font-size:10px;fill:var(--fg)}
+  .lg-s{font-size:10px;fill:var(--dim)}
+  .lg-p{font-size:9px;fill:var(--fg)}
+  .lg-h{font-size:11px;fill:var(--warn)}
+  .lg-mark{font-size:10px;fill:#f0b429;font-weight:600}
+  .pos-grid{display:grid;grid-template-columns:240px 1fr;gap:16px;align-items:center}
+  @media(max-width:660px){.pos-grid{grid-template-columns:1fr}}
+  .gauge svg{display:block;width:100%;max-width:260px;height:auto;margin:0 auto}
+  .pos-details{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+  .pos-details div{background:#1b1f27;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+  .pos-details span{display:block;color:var(--dim);font-size:11px}
+  .pos-details strong{display:block;font-size:15px;margin-top:2px;font-variant-numeric:tabular-nums}
+  .tbl-scroll{max-height:480px;overflow:auto;-webkit-overflow-scrolling:touch}
+  .tbl-scroll thead th{position:sticky;top:0;background:var(--card);z-index:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>豬髀 多空雷達 v2 <span class="pill">BTC perp</span></h1>
+  <div class="sub"><span id="gen">載入中…</span> <span class="pill" id="liveBadge">live</span> <span class="pill" id="cd">自動更新 30s</span> <span class="pill" id="age">快照 —</span></div>
+  <div class="cdbar"><i id="cdFill"></i></div>
+
+  <div class="cards" id="cards"></div>
+
+  <div class="sec">
+    <div class="row"><h2>Whale Positioning（300 名單）</h2><span class="dim" id="posNote"></span></div>
+    <div class="pos-grid">
+      <div class="gauge" id="gauge"></div>
+      <div class="pos-details" id="posDetails"></div>
+    </div>
+    <div class="foot">以名目計：Long% vs Short%。⚠️ HL 係對手盤平台（總多＝總空）；呢個只反映 300 名單嘅方向分佈，唔係全市場。top-12 倉位用 live 現價重算。</div>
+  </div>
+
+  <div class="sec">
+    <div class="row"><h2>清算價格梯 + 距離分佈</h2>
+      <button data-m="v">直向（明細）</button>
+      <button data-m="h" class="on">橫向（走勢）</button>
+      <span class="dim" id="ladNote"></span></div>
+    <div class="ctl">
+      <label>最小名目
+        <select id="ladMin">
+          <option value="0" selected>全部</option>
+          <option value="500000">≥ $500K</option>
+          <option value="1000000">≥ $1M</option>
+          <option value="5000000">≥ $5M</option>
+          <option value="10000000">≥ $10M</option>
+        </select>
+      </label>
+      <label>最大距離
+        <select id="ladMax">
+          <option value="0.05">≤ 5%</option>
+          <option value="0.1">≤ 10%</option>
+          <option value="0.2">≤ 20%</option>
+          <option value="0.35" selected>≤ 35%</option>
+          <option value="0.5">≤ 50%</option>
+          <option value="10">全部</option>
+        </select>
+      </label>
+      <label>方向
+        <select id="ladSide">
+          <option value="all" selected>全部</option>
+          <option value="long">只多</option>
+          <option value="short">只空</option>
+        </select>
+      </label>
+      <label>顯示條數
+        <select id="ladLimit">
+          <option value="15">15</option>
+          <option value="30">30</option>
+          <option value="50" selected>50</option>
+        </select>
+      </label>
+    </div>
+    <div class="ladder" id="ladder"></div>
+    <div class="dist" id="dist"></div>
+    <div class="foot">橫向底圖 = HL BTC perp 15m 走勢（面積線 + 底部成交量）；淡色水平線 + 圓點 = 名單同樣本嘅真實<b>清算價</b>（圓點大細 ∝ √名目，綠 = 多、紅 = 空），唔係全市場估計。橫向價軸跟近場走勢，並自動包 ±15% 內最近幾條清算（最多 desktop 8／手機 6 條）；超出價軸嘅遠清算唔畫，只喺上面計數。黃色虛線 = 現價。直向仍係逐倉明細。距離 = 不利方向要郁幾多 % 先到清算價（負數 = 已達/超越估計）。<br>
+      資料源：300 名單 + aggregator 最大倉位（按地址去重）；top-12 有 live 覆蓋。</div>
+  </div>
+
+  <div class="sec">
+    <div class="row">
+      <h2>官方 cohort 多空</h2>
+      <button data-t="size" class="on">按帳戶規模</button>
+      <button data-t="pnl">按歷史 PnL</button>
+      <span class="dim" id="cohNote"></span>
+    </div>
+    <div id="cohorts"></div>
+    <div class="foot">每行 = 一個官方 cohort；橫條向左（紅）= 淨空、向右（綠）= 淨多。<br>
+      ⚠️ size 帶同 PnL 帶係<b>同一批地址嘅兩種分類</b>，唔可以加總。</div>
+  </div>
+
+  <div class="sec">
+    <div class="row"><h2>清算觀察（最大倉位樣本）</h2><span class="dim" id="liqNote"></span></div>
+    <div class="tbl"><table>
+      <thead><tr><th>地址 / 名</th><th>方向</th><th>倉位 BTC</th><th>名目 $</th><th>入場</th><th>現價</th><th>清算價</th><th>距清算</th><th>槓桿</th><th>未實現 PnL</th><th>開倉</th></tr></thead>
+      <tbody id="pos"></tbody>
+    </table></div>
+    <div class="foot">樣本只係官方 aggregator 提供嘅「最大倉位」（約 10 條），<b>唔係全市場排名</b>。距清算 = 不利方向要郁幾多 % 先到清算價。</div>
+  </div>
+
+  <div class="sec">
+    <div class="row"><h2>倉位變動（≥ $500K 名目）</h2><span class="dim" id="chgNote"></span></div>
+    <div class="tbl tbl-scroll"><table>
+      <thead><tr><th>時間</th><th>地址</th><th>類型</th><th>前</th><th>後</th><th>Δ BTC</th><th>名目 $</th><th>現價</th><th>清算價</th></tr></thead>
+      <tbody id="chg"></tbody>
+    </table></div>
+    <div class="foot">只列出 300 名單內、名目變化達 50 萬美元以上嘅倉位變動；快照更新時寫入，最多保留約 120 條。唔係買賣信號。</div>
+  </div>
+
+  <div class="sec">
+    <div class="row"><h2>我哋 300 名單（自建 watchlist）</h2><span class="dim" id="wlNote"></span></div>
+    <div class="tbl tbl-scroll"><table>
+      <thead><tr><th>地址</th><th>方向</th><th>倉位 BTC</th><th>名目 $</th><th>權益 $</th><th>倉位/權益</th><th>距清算</th></tr></thead>
+      <tbody id="wl"></tbody>
+    </table></div>
+    <div class="foot">倉位快照由 GitHub Actions 每 10 分鐘更新；300 名單每日 04:37（香港時間）按週成交量重建。</div>
+  </div>
+
+  <div class="sec">
+    <h2>資料來源 / 限制</h2>
+    <ul class="cav" id="cav"></ul>
+  </div>
+</div>
+
+<script>
+let R=null, W=null, tab="size";
+const HL_API="https://api.hyperliquid.xyz/info";
+const LIVE={market:null,pos:{},at:null};
+async function hlPost(p){
+  const r=await fetch(HL_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(p)});
+  if(!r.ok) throw new Error("hl "+r.status);
+  return await r.json();
+}
+/* BTC 15m candles：橫向走勢底圖（瀏覽器直打 HL，唔改 Actions schema） */
+let BTC_CANDLES=null; // {at, candles:[{t,o,h,l,c,v}], err?}
+const CANDLE_TTL_MS=60000;
+async function fetchBtcCandles(force){
+  if(!force && BTC_CANDLES && BTC_CANDLES.candles && BTC_CANDLES.candles.length && Date.now()-BTC_CANDLES.at<CANDLE_TTL_MS)
+    return BTC_CANDLES;
+  try{
+    const end=Date.now(), start=end-36*3600*1000;
+    const raw=await hlPost({type:"candleSnapshot",req:{coin:"BTC",interval:"15m",startTime:start,endTime:end}});
+    const candles=(Array.isArray(raw)?raw:[]).map(r=>({t:+r.t,o:+r.o,h:+r.h,l:+r.l,c:+r.c,v:+r.v}))
+      .filter(c=>Number.isFinite(c.c)&&Number.isFinite(c.t)&&c.t>0);
+    BTC_CANDLES={at:Date.now(), candles, err:null};
+  }catch(e){
+    const keep=(BTC_CANDLES&&BTC_CANDLES.candles)||[];
+    BTC_CANDLES={at:Date.now(), candles:keep, err:String((e&&e.message)||e)};
+  }
+  return BTC_CANDLES;
+}
+function fmtPt(p){ return p[0].toFixed(2)+" "+p[1].toFixed(2); }
+function smoothLine(points){
+  if(points.length<2) return "";
+  let d="M"+fmtPt(points[0]);
+  if(points.length===2) return d+" L"+fmtPt(points[1]);
+  for(let i=0;i<points.length-1;i++){
+    const p0=points[Math.max(0,i-1)], p1=points[i], p2=points[i+1], p3=points[Math.min(points.length-1,i+2)];
+    const c1x=p1[0]+(p2[0]-p0[0])/6, c1y=p1[1]+(p2[1]-p0[1])/6;
+    const c2x=p2[0]-(p3[0]-p1[0])/6, c2y=p2[1]-(p3[1]-p1[1])/6;
+    d+=" C"+fmtPt([c1x,c1y])+" "+fmtPt([c2x,c2y])+" "+fmtPt(p2);
+  }
+  return d;
+}
+function fmtAxisTime(ms){
+  try{
+    return new Date(ms).toLocaleString("en-GB",{timeZone:"Asia/Shanghai",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false});
+  }catch(e){ return ""; }
+}
+async function livePull(){
+  try{
+    const d=await hlPost({type:"metaAndAssetCtxs"});
+    const uni=d[0].universe||[],ctxs=d[1]||[];
+    for(let i=0;i<uni.length;i++){
+      if(uni[i].name!=="BTC") continue;
+      const c=ctxs[i]||{};
+      LIVE.market={
+        mark_px:+c.markPx||0, oracle_px:+c.oraclePx||0,
+        premium_pct:+((+c.premium||0)*100), open_interest_btc:+c.openInterest||0,
+        open_interest_usd:(+c.openInterest||0)*(+c.markPx||0),
+        funding_hourly_pct:+((+c.funding||0)*100), funding_annual_pct:(+c.funding||0)*24*365*100,
+        day_ntl_vlm_usd:+c.dayNtlVlm||0};
+      break;
+    }
+  }catch(e){}
+  const rows=((W&&W.positions)||[]).slice().sort((a,b)=>b.notional-a.notional).slice(0,12);
+  for(const row of rows){
+    try{
+      const st=await hlPost({type:"clearinghouseState",user:row.addr});
+      let sz=0,liq=0,entry=0,lev=null;
+      for(const ap of st.assetPositions||[]){const p=ap.position||{};if(p.coin==="BTC"){sz=+p.szi||0;liq=+p.liquidationPx||0;entry=+p.entryPx||0;lev=+p.crossLeverage||0;}}
+      LIVE.pos[row.addr]={sz,liq,entry,lev,acct:+((st.marginSummary||{}).accountValue||0)};
+    }catch(e){}
+  }
+  LIVE.at=new Date();
+  render();
+}
+const n=(v,d=0)=>(v===null||v===undefined||isNaN(v))?"—":Number(v).toLocaleString("en-US",{maximumFractionDigits:d,minimumFractionDigits:d});
+const usd=(v)=>{if(v===null||v===undefined||isNaN(v))return"—";const a=Math.abs(v);const s=v<0?"-":"";
+  if(a>=1e9)return s+"$"+(a/1e9).toFixed(2)+"B";if(a>=1e6)return s+"$"+(a/1e6).toFixed(1)+"M";if(a>=1e3)return s+"$"+(a/1e3).toFixed(0)+"K";return s+"$"+n(a)};
+const short=(a)=>!a?"—":(a.length>14?a.slice(0,8)+"…"+a.slice(-4):a);
+
+function render(){
+  if(!R) return;
+  const m=Object.assign({},R.market||{},LIVE.market||{});
+  const liveAt=LIVE.at?LIVE.at.toLocaleTimeString("en-GB",{hour12:false}):null;
+  const badge=document.getElementById("liveBadge");
+  if(badge){badge.textContent=liveAt?("live "+liveAt+" HKT"):"live 等待中";badge.style.color=liveAt?"#2fbf71":"#8a92a2";}
+  document.getElementById("gen").textContent="更新："+R.generated_hkt+"｜官方 cohort "+R.totals.n_cohorts+" 個、倉位數 "+n(R.totals.n_positions);
+  const cards=[
+    ["BTC mark","$"+n(m.mark_px,0)],
+    ["OI",n(m.open_interest_btc,0)+" BTC（"+usd(m.open_interest_usd)+"）"],
+    ["Funding 年化",(m.funding_annual_pct>=0?"+":"")+n(m.funding_annual_pct,2)+"%"],
+    ["Premium",(m.premium_pct>=0?"+":"")+n(m.premium_pct,4)+"%"],
+    ["24h 成交量",usd(m.day_ntl_vlm_usd)],
+  ];
+  document.getElementById("cards").innerHTML=cards.map(([k,v])=>`<div class="card"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("");
+
+  const list=(tab==="size"?R.cohorts_size:R.cohorts_pnl)||[];
+  const maxAbs=Math.max(1,...list.map(c=>Math.abs(c.net)));
+  document.getElementById("cohNote").textContent=tab==="size"?"（size 帶：按帳戶規模分）":"（PnL 帶：按歷史盈虧分）";
+  document.getElementById("cohorts").innerHTML=list.slice().sort((a,b)=>b.net-a.net).map(c=>{
+    const w=Math.abs(c.net)/maxAbs*50;
+    const crit=c.criteria?(c.criteria.minSize!==undefined?("$"+n(c.criteria.minSize)+"–"+n(c.criteria.maxSize)):""):"";
+    const dG=c.delta_gross;
+    return `<div class="coh">
+      <div class="nm">${c.emoji||""} ${c.name||("cohort "+c.id)}<small>${crit}｜倉位 ${n(c.count)}</small></div>
+      <div class="dbar">${c.net>0?`<i class="l" style="width:${w}%"></i>`:`<i class="s" style="width:${w}%"></i>`}<i class="mid"></i></div>
+      <div class="net ${c.net>=0?"up":"dn"}">${c.net>=0?"+":""}${usd(c.net)}
+        <small>多 ${usd(c.long)}｜空 ${usd(c.short)}${dG?"｜Δ "+usd(dG):""}</small></div>
+    </div>`;
+  }).join("");
+
+  const ps=R.positions||[];
+  document.getElementById("liqNote").textContent="共 "+ps.length+" 條（按距清算由近到遠）";
+  document.getElementById("pos").innerHTML=ps.map(p0=>{
+    const p={...p0};
+    const lv=LIVE.pos[p.address];
+    const liveMark=(LIVE.market&&LIVE.market.mark_px)||0;
+    p.mark=liveMark||p.mark;
+    if(lv){
+      if(lv.sz!==undefined) p.size=lv.sz;
+      if(lv.liq) p.liq=lv.liq;
+      if(lv.lev) p.leverage=lv.lev;
+      if(lv.entry) p.entry=lv.entry;
+    }
+    p.value=Math.abs(p.size||0)*(p.mark||0);
+    const dist=(p.liq&&p.mark)?((p.side==="long"?(p.mark-p.liq)/p.mark:(p.liq-p.mark)/p.mark)*100):null;
+    p.liq_dist_pct=dist;
+    const cls=dist===null?"dim":(dist<5?"dn":(dist<15?"warn":"dim"));
+    return `<tr>
+      <td>${p.name?`<b>${p.name}</b> `:""}<span class="dim">${short(p.address)}</span></td>
+      <td class="${p.side==="long"?"up":"dn"}">${p.side==="long"?"多":"空"}</td>
+      <td>${n(p.size,1)}</td><td>${usd(p.value)}</td><td>${n(p.entry,0)}</td><td>${n(p.mark,0)}</td>
+      <td>${p.liq?n(p.liq,0):"—"}</td>
+      <td class="${cls}">${dist===null?"—":(dist>=0?"+":"")+n(dist,1)+"%"}</td>
+      <td>${p.leverage?n(p.leverage,0)+"×":"—"}</td>
+      <td class="${p.unrealized_pnl>=0?"up":"dn"}">${usd(p.unrealized_pnl)}</td>
+      <td class="dim">${p.open_time?p.open_time.slice(0,10):"—"}</td></tr>`;
+  }).join("");
+
+  const chgEl=document.getElementById("chg"), chgNote=document.getElementById("chgNote");
+  if(W){
+    const a=W.aggregate||{};
+    const wps=W.positions||[];
+    document.getElementById("wlNote").textContent="共 "+wps.length+" 條｜多 "+a.n_long+"／空 "+a.n_short+"／平 "+a.n_flat+"｜淨 "+usd(a.net_notional)+"｜多空比 "+(a.long_short_ratio??"—");
+    document.getElementById("wl").innerHTML=wps.map(r0=>{
+      const r={...r0};
+      const lv=LIVE.pos[r.addr];
+      const liveMark=(lv&&LIVE.market&&LIVE.market.mark_px)||0;
+      const mk=liveMark||(W.market&&W.market.mark_px)||0;
+      if(lv&&liveMark){
+        r.sz=lv.sz; r.mark=liveMark;
+        r.notional=Math.abs(lv.sz)*liveMark;
+        if(lv.acct) r.acct=lv.acct;
+        r.lev=(lv.acct&&r.notional)?r.notional/lv.acct:null;
+      }
+      const liq=(lv&&lv.liq)?lv.liq:r.liq;
+      r.liq_dist_pct=(liq&&mk)?((r.side==="long"?(mk-liq)/mk:(r.side==="short"?(liq-mk)/mk:0))*100):null;
+      const dist=r.liq_dist_pct;
+      return `<tr><td>${r.short}</td>
+        <td class="${r.side==="long"?"up":(r.side==="short"?"dn":"dim")}">${r.side==="long"?"多":(r.side==="short"?"空":"平")}</td>
+        <td>${n(r.sz,2)}</td><td>${usd(r.notional)}</td><td>${usd(r.acct)}</td>
+        <td>${r.lev===null?"—":n(r.lev,2)+"×"}</td>
+        <td class="${dist===null?"dim":(Math.abs(dist)<15?"dn":"dim")}">${dist===null?"—":(dist>=0?"+":"")+n(dist,1)+"%"}</td></tr>`;
+    }).join("");
+    const chgs=W.changes||[];
+    if(chgNote) chgNote.textContent=chgs.length?("共 "+chgs.length+" 條"):"暫時冇";
+    if(chgEl){
+      chgEl.innerHTML=chgs.length?chgs.map(c=>{
+        const k=c.kind||"";
+        const cls=/🟢/.test(k)?"up":(/🔴/.test(k)?"dn":"dim");
+        const hkt=(c.hkt||"").replace(/ HKT$/,"");
+        return `<tr>
+          <td class="dim">${hkt||"—"}</td>
+          <td>${c.addr||"—"}</td>
+          <td class="${cls}">${k||"—"}</td>
+          <td>${n(c.before,2)}</td><td>${n(c.after,2)}</td>
+          <td class="${(c.sz||0)>=0?"up":"dn"}">${(c.sz||0)>=0?"+":""}${n(c.sz,2)}</td>
+          <td>${usd(c.notional)}</td><td>${n(c.px,0)}</td>
+          <td>${c.liq?n(c.liq,0):"—"}</td></tr>`;
+      }).join(""):`<tr><td colspan="9" class="dim">暫時冇達門檻嘅倉位變動</td></tr>`;
+    }
+  } else {
+    document.getElementById("wlNote").textContent="（未載入 data/whales.json）";
+    if(chgNote) chgNote.textContent="（未載入）";
+    if(chgEl) chgEl.innerHTML=`<tr><td colspan="9" class="dim">未載入 data/whales.json</td></tr>`;
+  }
+
+  document.getElementById("cav").innerHTML=(R.caveats||[]).map(c=>`<li>${c}</li>`).join("")+
+    (R.sources||[]).map(s=>`<li>${s.name}：${s.what}</li>`).join("");
+  renderPositioning(); renderLadder(); renderDist();
+}
+
+/* ---------- Whale Positioning gauge ---------- */
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function renderPositioning(){
+  const g=document.getElementById("gauge"), d=document.getElementById("posDetails"), note=document.getElementById("posNote");
+  if(!g) return;
+  if(!W){ g.innerHTML='<div class="dim">未載入 data/whales.json</div>'; if(d) d.innerHTML=""; return; }
+  const liveMark=(LIVE.market&&LIVE.market.mark_px)||0;
+  const snapMark=(W.market&&W.market.mark_px)||0;
+  let L=0,S=0,nL=0,nS=0;
+  for(const r of (W.positions||[])){
+    const lv=LIVE.pos[r.addr];
+    const mk=liveMark||snapMark;
+    const sz=(lv&&lv.sz!==undefined)?lv.sz:r.sz;
+    const v=Math.abs(sz||0)*(mk||0);
+    if(r.side==="long"){L+=v;nL++;} else if(r.side==="short"){S+=v;nS++;}
+  }
+  const tot=L+S, lp=tot?L/tot*100:0;
+  const R=80,cx=100,cy=100;
+  const pt=a=>{const t=Math.PI*(1-a);return [cx+R*Math.cos(t),cy-R*Math.sin(t)];};
+  /* 每段最多 90°，避免 SVG large-arc-flag 喺 180° 嗰度出現歧義（之前就係咁畫錯咗位） */
+  const seg=(a0,a1)=>{
+    if(a1<=a0) return "";
+    const n=Math.max(1,Math.ceil((a1-a0)/0.25));
+    let d=`M ${pt(a0)[0].toFixed(2)} ${pt(a0)[1].toFixed(2)}`;
+    for(let i=1;i<=n;i++){const a=a0+(a1-a0)*i/n;const [x,y]=pt(a);
+      d+=` A ${R} ${R} 0 0 1 ${x.toFixed(2)} ${y.toFixed(2)}`;}
+    return d;
+  };
+  const f=tot?L/tot:0.5;
+  const domLong=lp>=50;
+  const domPct=domLong?lp:(100-lp);
+  const domCol=domLong?"#2fbf71":"#ef5b5b";
+  const domLabel=domLong?"LONG":"SHORT";
+  let s=`<svg viewBox="0 0 200 130" role="img" aria-label="多空比例：多 ${lp.toFixed(1)}%、空 ${(100-lp).toFixed(1)}%">`;
+  s+=`<path d="${seg(0,1)}" fill="none" stroke="#1b1f27" stroke-width="18" stroke-linecap="butt"/>`;
+  if(tot>0){
+    s+=`<path d="${seg(0,f)}" fill="none" stroke="#2fbf71" stroke-width="18" stroke-linecap="butt"/>`;
+    s+=`<path d="${seg(f,1)}" fill="none" stroke="#ef5b5b" stroke-width="18" stroke-linecap="butt"/>`;
+  }
+  s+=`<text x="100" y="86" text-anchor="middle" font-size="26" font-weight="700" fill="${tot?domCol:"#8a92a2"}">${tot?domPct.toFixed(1)+"%":"—"}</text>`;
+  s+=`<text x="100" y="102" text-anchor="middle" font-size="10" font-weight="600" fill="${tot?domCol:"#8a92a2"}">${tot?domLabel:""}</text>`;
+  s+=`<text x="18" y="124" text-anchor="start" font-size="9" fill="#2fbf71">多 ${tot?lp.toFixed(1)+"%":"—"}</text>`;
+  s+=`<text x="182" y="124" text-anchor="end" font-size="9" fill="#ef5b5b">空 ${tot?(100-lp).toFixed(1)+"%":"—"}</text>`;
+  s+=`</svg>`;
+  g.innerHTML=s;
+  const net=L-S;
+  const read=!tot?"—":(lp>=60?"偏多":(lp<=40?"偏空":"中性"));
+  const rc=!tot?"dim":(lp>=60?"up":(lp<=40?"dn":"warn"));
+  if(d) d.innerHTML=[
+    ["Total Long",usd(L),"up"],
+    ["Total Short",usd(S),"dn"],
+    ["Net Exposure",(net>=0?"+":"")+usd(net),net>=0?"up":"dn"],
+    ["Market Read",read,rc],
+    ["多 / 空 倉位數",nL+" / "+nS,""],
+    ["多空比（名目）",tot?((S>0)?(L/S).toFixed(2):"∞"):"—",""]
+  ].map(([k,v,c])=>`<div><span>${k}</span><strong class="${c}">${v}</strong></div>`).join("");
+  if(note) note.textContent="名目合計 "+usd(tot);
+}
+
+/* ---------- 清算價格梯 + 距離分佈 ---------- */
+function liqRows(){
+  const liveMark=(LIVE.market&&LIVE.market.mark_px)||0;
+  const snapMark=((R&&R.market&&R.market.mark_px)||(W&&W.market&&W.market.mark_px)||0);
+  const map=new Map();
+  for(const p of ((R&&R.positions)||[])){
+    const lv=LIVE.pos[p.address];
+    const mark=liveMark||p.mark||snapMark;
+    const size=(lv&&lv.sz!==undefined)?lv.sz:p.size;
+    map.set(p.address,{addr:p.address,short:short(p.address),name:p.name||"",side:p.side,size:size,
+      liq:(lv&&lv.liq)?lv.liq:p.liq,mark:mark,notional:Math.abs(size||0)*(mark||0),
+      lev:(lv&&lv.lev)||p.leverage,src:"aggregator"});
+  }
+  for(const r of ((W&&W.positions)||[])){
+    if(map.has(r.addr)) continue;
+    const lv=LIVE.pos[r.addr];
+    const mark=liveMark||snapMark;
+    const size=(lv&&lv.sz!==undefined)?lv.sz:r.sz;
+    map.set(r.addr,{addr:r.addr,short:r.short||short(r.addr),name:"",side:r.side,size:size,
+      liq:(lv&&lv.liq)?lv.liq:r.liq,mark:mark,notional:Math.abs(size||0)*(mark||0),
+      lev:(lv&&lv.lev)||r.lev,src:"watchlist"});
+  }
+  const out=[];
+  for(const r of map.values()){
+    if(!r.liq||!r.mark||(r.side!=="long"&&r.side!=="short")) continue;
+    r.adv=r.side==="long"?(r.mark-r.liq)/r.mark:(r.liq-r.mark)/r.mark;
+    out.push(r);
+  }
+  return out;
+}
+function ladFiltered(){
+  const min=+(document.getElementById("ladMin")||{value:0}).value;
+  const max=+(document.getElementById("ladMax")||{value:10}).value;
+  const side=(document.getElementById("ladSide")||{value:"all"}).value;
+  return liqRows().filter(r=>r.notional>=min&&r.adv<=max&&(side==="all"||r.side===side))
+                  .sort((a,b)=>a.adv-b.adv);
+}
+function renderLadderV(){
+  const box=document.getElementById("ladder"); if(!box) return;
+  box.className="ladder";
+  const rows=ladFiltered();
+  const lim=+(document.getElementById("ladLimit")||{value:30}).value;
+  const note=document.getElementById("ladNote");
+  if(note) note.textContent="符合 "+rows.length+" 條 · 顯示最接近清算 "+Math.min(lim,rows.length)+" 條";
+  const dist=document.getElementById("dist");
+  if(!rows.length){
+    box.innerHTML='<div class="dim" style="padding:10px 0">冇符合條件嘅倉位（試下放寬篩選）</div>';
+    if(dist) dist.innerHTML="";
+    return;
+  }
+  const show=rows.slice(0,lim).slice().sort((a,b)=>a.liq-b.liq);
+  const mark=show[0].mark;
+  let lo=Math.min(mark,...show.map(r=>r.liq)), hi=Math.max(mark,...show.map(r=>r.liq));
+  const pad=((hi-lo)*0.08)||1; lo-=pad; hi+=pad;
+  const VW=720,PL=150,PR=600,PT=48,rowH=26,VH=PT+show.length*rowH+34;
+  const x=v=>PL+(v-lo)/(hi-lo)*(PR-PL);
+  const mx=x(mark);
+  const maxN=Math.max(...show.map(r=>r.notional))||1;
+  let s=`<svg viewBox="0 0 ${VW} ${VH}" role="img" aria-label="BTC 清算價格梯，現價 $${n(mark,0)}">`;
+  s+=`<text x="${PL}" y="16" class="lg-h">BTC 清算價格梯 · 現價 $${n(mark,0)}</text>`;
+  s+=`<text x="${PL}" y="30" class="lg-s">每行一個倉位 · 圓點 = 清算價（大細 ∝ √名目）· 虛線 = 現價</text>`;
+  s+=`<line x1="${mx}" x2="${mx}" y1="${PT-10}" y2="${VH-28}" stroke="#f0b429" stroke-dasharray="4 4"/>`;
+  show.forEach((r,i)=>{
+    const y=PT+i*rowH+8, px=x(r.liq), col=r.side==="long"?"#2fbf71":"#ef5b5b";
+    const rad=Math.max(3,Math.sqrt(r.notional/maxN)*11);
+    const right=px>(PL+PR)/2;
+    s+=`<text x="6" y="${y+3}" class="lg-w">${esc(r.short)}</text>`;
+    s+=`<text x="6" y="${y+14}" class="lg-s" fill="${col}">${r.side==="long"?"多":"空"}${r.name?" · "+esc(r.name):""}${r.src==="aggregator"?" · agg":""}</text>`;
+    s+=`<line x1="${mx}" y1="${y}" x2="${px}" y2="${y}" stroke="#3a4352" stroke-width="1.2"/>`;
+    s+=`<circle cx="${mx}" cy="${y}" r="2.4" fill="#f0b429"><title>現價 $${n(mark,0)}</title></circle>`;
+    s+=`<circle cx="${px}" cy="${y}" r="${rad}" fill="${col}" fill-opacity=".88"><title>${esc(r.short)} ${r.side==="long"?"多":"空"} · ${usd(r.notional)} · 清算 $${n(r.liq,0)} · 距離 ${(r.adv*100).toFixed(1)}%</title></circle>`;
+    s+=`<text x="${px+(right?-12:12)}" y="${y-5}" text-anchor="${right?"end":"start"}" class="lg-p">$${n(r.liq,0)}</text>`;
+    s+=`<text x="${VW-6}" y="${y+3}" text-anchor="end" class="lg-w">${usd(r.notional)}</text>`;
+    s+=`<text x="${VW-6}" y="${y+14}" text-anchor="end" class="lg-s">${r.adv<=0?"已達/超越":(r.adv*100).toFixed(1)+"%"}</text>`;
+  });
+  s+=`<line x1="${PL}" x2="${PR}" y1="${VH-26}" y2="${VH-26}" stroke="#252b36"/>`;
+  for(let i=0;i<=5;i++){const v=lo+(hi-lo)*i/5; const tx=x(v);
+    if(Math.abs(tx-mx)<62) continue;
+    s+=`<text x="${tx}" y="${VH-10}" text-anchor="middle" class="lg-s">$${n(v,0)}</text>`;}
+  s+=`<text x="${mx}" y="${VH-10}" text-anchor="middle" class="lg-mark">$${n(mark,0)}</text>`;
+  s+=`</svg>`;
+  box.innerHTML=s;
+}
+/* 橫向版：X=時間（HL BTC 15m 走勢底圖），Y=價格（跟近場走勢）；圖內清算 = 淡水平線 + 近右緣圓點 */
+/* 左價軸刻度：固定每 1k 一格。tick = 1000 嘅倍數，由 ceil(lo/1000)*1000 去到 floor(hi/1000)*1000。
+   唔因域闊而自動改大 step。唔改 Y 域。 */
+function kStepPriceTicks(lo,hi){
+  if(!Number.isFinite(lo)||!Number.isFinite(hi)||!(hi>lo)) return [];
+  const STEP=1000;
+  const k0=Math.ceil(lo/STEP-1e-9), k1=Math.floor(hi/STEP+1e-9);
+  const ticks=[];
+  for(let k=k0;k<=k1;k++) ticks.push(k*STEP);
+  return ticks;
+}
+
+/* 左價軸標籤用千做單位：48000 → 48k；非整千先留一位小數（42500 → 42.5k）。只影響左邊刻度。 */
+function fmtAxisK(v){
+  const k=v/1000;
+  return (Math.abs(k-Math.round(k))<1e-6?String(Math.round(k)):k.toFixed(1))+"k";
+}
+
+function renderLadderH(){
+  const box=document.getElementById("ladder"); if(!box) return;
+  box.className="ladder hmode";
+  const rows=ladFiltered();
+  const lim=+(document.getElementById("ladLimit")||{value:30}).value;
+  const note=document.getElementById("ladNote");
+  const dist=document.getElementById("dist");
+  const show=rows.slice(0,lim);
+  const stale=!BTC_CANDLES || (Date.now()-BTC_CANDLES.at>CANDLE_TTL_MS);
+  if(stale && !btcCandleInflight){
+    btcCandleInflight=true;
+    fetchBtcCandles().then(()=>{ btcCandleInflight=false; if(ladMode==="h") renderLadderH(); },
+                           ()=>{ btcCandleInflight=false; });
+  }
+  if(!show.length){
+    if(note) note.textContent="冇符合條件嘅倉位";
+    box.innerHTML='<div class="dim" style="padding:10px 0">冇符合條件嘅倉位（試下放寬篩選）</div>';
+    if(dist) dist.innerHTML="";
+    return;
+  }
+  const mark=show[0].mark;
+  const candles=(BTC_CANDLES&&BTC_CANDLES.candles)||[];
+  const hasPx=candles.length>=2;
+  const candleFail=!!(BTC_CANDLES&&BTC_CANDLES.err&&!hasPx);
+
+  /* 響應式：viewBox 闊度 ≈ 容器闊度，字同圓點唔會被縮細 */
+  const cw=Math.round(box.clientWidth||0);
+  const VW=Math.max(300,cw||720);
+  const narrow=VW<520;
+  const PL=narrow?54:60; /* 左邊留位俾千分位價軸標籤（$100,000） */
+  const PR=VW-(narrow?10:14);
+  const PT=narrow?34:36, PB=26;
+  const VOL_BAND=narrow?52:62; /* 量柱獨立喺價格區下面，唔蓋清算線 */
+  const priceH=narrow?300:340;
+  const priceBottom=PT+priceH;
+  const plotBottom=priceBottom+VOL_BAND;
+  const VH=plotBottom+PB;
+  const plotH=priceH;
+
+  /* Y 主域：近場 K 線 high/low ∪ mark（冇 K 線就 mark ±6%），再自動包 ±15% 內最近／最大幾條清算 */
+  const CAP=0.15;                 /* 清算最多擴到 mark ±15% */
+  const PACK_N=narrow?6:8;        /* 最多包幾條清算（手機少啲） */
+  const SIMILAR=0.005;            /* 距離差 <0.5 個百分點當「差唔多」，改比名目 */
+  let candleHi=mark, candleLo=mark;
+  if(hasPx){
+    for(const c of candles){
+      if(Number.isFinite(c.h)&&c.h>candleHi) candleHi=c.h;
+      if(Number.isFinite(c.l)&&c.l<candleLo) candleLo=c.l;
+    }
+    const pad=Math.max((candleHi-candleLo)*0.06, mark*0.003); candleHi+=pad; candleLo-=pad;
+  }else{
+    candleHi=mark*1.06; candleLo=mark*0.94;
+  }
+  const distOf=r=>Math.abs(r.liq-mark)/mark;
+  const packed=show
+    .filter(r=>Number.isFinite(r.liq)&&r.liq>0&&distOf(r)<=CAP)
+    .sort((a,b)=>{
+      const da=distOf(a), db=distOf(b);
+      if(Math.abs(da-db)>=SIMILAR) return da-db;
+      return (b.notional||0)-(a.notional||0);
+    })
+    .slice(0,PACK_N);
+  let packLo=mark, packHi=mark;
+  for(const r of packed){ if(r.liq<packLo) packLo=r.liq; if(r.liq>packHi) packHi=r.liq; }
+  packLo=Math.max(packLo,mark*(1-CAP));
+  packHi=Math.min(packHi,mark*(1+CAP));
+  let lo=Math.min(candleLo,packLo), hi=Math.max(candleHi,packHi);
+  if(packed.length){
+    /* 少少 pad 令最外嗰條清算唔黐邊；唔為咗 CAP 裁走 candle 域 */
+    const pad2=Math.max((hi-lo)*0.03, mark*0.002);
+    lo=Math.min(candleLo, Math.max(lo-pad2, mark*(1-CAP-0.01)));
+    hi=Math.max(candleHi, Math.min(hi+pad2, mark*(1+CAP+0.01)));
+  }
+  const inChart=show.filter(r=>r.liq>=lo&&r.liq<=hi);
+  const offN=show.length-inChart.length;
+  if(note){
+    note.textContent="符合 "+rows.length+" 條"
+      +(show.length<rows.length?" · 顯示 "+show.length+" 條":"")
+      +" · 圖內 "+inChart.length+" · 圖外 "+offN+"（價軸跟近場＋包近清算）";
+  }
+
+  const yPad=12;
+  const y=v=>PT+yPad+(hi-v)/(hi-lo)*(plotH-2*yPad);
+  const maxN=Math.max(...inChart.map(r=>r.notional),1);
+  const my=y(mark);
+  const lastI=Math.max(1,candles.length-1);
+  const xAt=i=>PL+(i/lastI)*(PR-PL);
+
+  let s=`<svg viewBox="0 0 ${VW} ${VH}" role="img" aria-label="BTC 走勢 + 清算價疊加，現價 $${n(mark,0)}">`;
+  s+=`<text x="${PL}" y="14" class="lg-h">BTC 清算（橫向走勢）· 現價 $${n(mark,0)}</text>`;
+  if(!hasPx){
+    s+=`<text x="${PL}" y="28" class="lg-s">${candleFail?"走勢暫時冇（K線載入失敗）· 仍顯示圖內清算":(stale?"走勢載入中…":"走勢暫時冇 · 仍顯示圖內清算")}</text>`;
+  }else if(narrow){
+    s+=`<text x="${PL}" y="28" class="lg-s">HL BTC perp 15m · 近 36 小時</text>`;
+  }else{
+    s+=`<text x="${PL}" y="28" class="lg-s">HL BTC perp 15m · ${fmtAxisTime(candles[0].t)} → ${fmtAxisTime(candles[candles.length-1].t)}（香港時間）</text>`;
+  }
+
+  /* 極淡水平格線 + 左價軸：每 1k 一格（如 42k / 43k / 44k） */
+  for(const v of kStepPriceTicks(lo,hi)){
+    const gy=y(v);
+    const nearMark=Math.abs(gy-my)<11; /* 太近現價虛線：格線照畫，左邊數字唔重複 */
+    s+=`<line x1="${PL}" x2="${PR}" y1="${gy.toFixed(1)}" y2="${gy.toFixed(1)}" stroke="#8a92a2" stroke-opacity=".08"/>`;
+    if(nearMark) continue;
+    s+=`<text x="${PL-6}" y="${(gy+3).toFixed(1)}" text-anchor="end" class="lg-s">${fmtAxisK(v)}</text>`;
+  }
+  s+=`<line x1="${PL}" x2="${PL}" y1="${PT}" y2="${plotBottom}" stroke="#252b36"/>`;
+  s+=`<line x1="${PL}" x2="${PR}" y1="${plotBottom}" y2="${plotBottom}" stroke="#252b36"/>`;
+
+  if(hasPx){
+    const first=candles[0].c, last=candles[candles.length-1].c;
+    const upCol=last>=first?"#2fbf71":"#ef5b5b";
+    const points=candles.map((c,i)=>[xAt(i),y(c.c)]);
+    const lineD=smoothLine(points);
+    const end=points[points.length-1];
+    const fillD=lineD+` L${end[0].toFixed(2)} ${priceBottom} L${points[0][0].toFixed(2)} ${priceBottom} Z`;
+    s+=`<path d="${fillD}" fill="${upCol}" fill-opacity=".05"/>`;
+    /* 量柱：獨立底部帶，約佔成圖 12–18%；p90 上限避免爆量令其他變頭髮絲 */
+    const vs=candles.map(c=>c.v||0).filter(v=>v>0).sort((a,b)=>a-b);
+    const vCap=vs.length?Math.max(1,vs[Math.min(vs.length-1,Math.floor(vs.length*0.90))]):1;
+    const slot=(PR-PL)/Math.max(1,candles.length);
+    const barW=Math.max(1.6,slot*0.68);
+    s+=`<line x1="${PL}" x2="${PR}" y1="${priceBottom}" y2="${priceBottom}" stroke="#252b36"/>`;
+    candles.forEach((c,i)=>{
+      if(!(c.v>0)) return;
+      const h=Math.max(1.2,Math.min(1,c.v/vCap)*(VOL_BAND-6));
+      const cx=xAt(i);
+      const bx=Math.min(PR-barW,Math.max(PL,cx-barW/2));
+      const vUp=c.c>=c.o;
+      const opac=i===lastI?".72":".55";
+      s+=`<rect x="${bx.toFixed(2)}" y="${(plotBottom-2-h).toFixed(2)}" width="${barW.toFixed(2)}" height="${h.toFixed(2)}" fill="${vUp?"#2fbf71":"#ef5b5b"}" fill-opacity="${opac}"/>`;
+    });
+    s+=`<path d="${lineD}" fill="none" stroke="${upCol}" stroke-width="1.8" stroke-opacity=".85" stroke-linejoin="round" stroke-linecap="round"/>`;
+    const tN=narrow?2:3;
+    for(let i=0;i<=tN;i++){
+      const idx=Math.round(lastI*i/tN);
+      const tx=xAt(idx);
+      const anchor=i===0?"start":(i===tN?"end":"middle");
+      s+=`<text x="${tx.toFixed(1)}" y="${VH-10}" text-anchor="${anchor}" class="lg-s">${esc(fmtAxisTime(candles[idx].t))}</text>`;
+    }
+  }
+
+  /* 圖內清算：淡色水平線橫跨主圖 + 接近右緣（plot 內）圓點 */
+  const dotX=PR-(narrow?12:16);
+  const drawn=inChart.map(r=>({r,yy:y(r.liq),rad:Math.max(3,Math.sqrt(r.notional/maxN)*(narrow?9:11)),
+                              col:r.side==="long"?"#2fbf71":"#ef5b5b"}));
+  for(const d of drawn){
+    s+=`<line x1="${PL}" x2="${PR}" y1="${d.yy.toFixed(1)}" y2="${d.yy.toFixed(1)}" stroke="${d.col}" stroke-width="1.2" stroke-opacity=".5"/>`;
+  }
+  /* 標籤：最大名目優先，最多 desktop 7 / 手機 4，15px 內唔重複；放喺點左邊、plot 內 */
+  const maxLabels=narrow?4:7;
+  const labeled=new Set();
+  const usedYs=[];
+  for(const d of drawn.slice().sort((a,b)=>b.r.notional-a.r.notional)){
+    if(labeled.size>=maxLabels) break;
+    if(usedYs.some(v=>Math.abs(v-d.yy)<15)) continue;
+    usedYs.push(d.yy); labeled.add(d.r);
+  }
+  for(const d of drawn){
+    const r=d.r;
+    s+=`<circle cx="${dotX}" cy="${d.yy.toFixed(1)}" r="${d.rad.toFixed(1)}" fill="${d.col}" fill-opacity=".85" stroke="${d.col}" stroke-width="1"><title>${esc(r.short)} ${r.side==="long"?"多":"空"} · ${usd(r.notional)} · 清算 $${n(r.liq,0)} · 距離 ${(r.adv*100).toFixed(1)}%</title></circle>`;
+    if(labeled.has(r)){
+      const tail=String(r.addr||"").slice(-4);
+      const txt=narrow
+        ? `${r.adv<=0?"已達":(r.adv*100).toFixed(1)+"%"} · ${usd(r.notional)}`
+        : `${r.adv<=0?"已達/超越":(r.adv*100).toFixed(1)+"%"} · ${usd(r.notional)} · ..${esc(tail)}`;
+      const nearBottom=d.yy>priceBottom-16;
+      const nearTop=d.yy<PT+16;
+      const ly=nearBottom?d.yy-7:(nearTop?d.yy+14:d.yy-7);
+      s+=`<text x="${(dotX-d.rad-6).toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="end" class="lg-s" fill="${d.col}" fill-opacity=".95">${txt}</text>`;
+    }
+  }
+
+  /* 現價黃虛線（最上層） */
+  s+=`<line x1="${PL}" x2="${PR}" y1="${my.toFixed(1)}" y2="${my.toFixed(1)}" stroke="#f0b429" stroke-dasharray="4 4" stroke-width="1.2"/>`;
+  const markAbove=my-PT>16;
+  s+=`<text x="${PL+4}" y="${(markAbove?my-5:my+13).toFixed(1)}" text-anchor="start" class="lg-mark">現價 $${n(mark,0)}</text>`;
+  s+=`</svg>`;
+  box.innerHTML=s;
+}
+let btcCandleInflight=false;
+
+let ladMode="h";
+function renderLadder(){ if(ladMode==="h") return renderLadderH(); return renderLadderV(); }
+let ladResizeT=null;
+window.addEventListener("resize",()=>{
+  if(ladMode!=="h") return;
+  clearTimeout(ladResizeT);
+  ladResizeT=setTimeout(()=>renderLadderH(),150);
+});
+document.querySelectorAll("button[data-m]").forEach(b=>b.onclick=()=>{
+  ladMode=b.dataset.m;
+  document.querySelectorAll("button[data-m]").forEach(x=>x.classList.toggle("on",x===b));
+  renderLadder();
+});
+function renderDist(){
+  const box=document.getElementById("dist"); if(!box) return;
+  const rows=ladFiltered();
+  const bands=[[-99,0,"已達/超越"],[0,0.01,"0–1%"],[0.01,0.03,"1–3%"],[0.03,0.05,"3–5%"],[0.05,0.1,"5–10%"],[0.1,0.2,"10–20%"],[0.2,99,"20%+"]];
+  const bins=bands.map(([a,b,label])=>{
+    const items=rows.filter(r=>r.adv>a&&r.adv<=b);
+    return {label,n:items.length,
+      long:items.filter(r=>r.side==="long").reduce((s,r)=>s+r.notional,0),
+      short:items.filter(r=>r.side==="short").reduce((s,r)=>s+r.notional,0)};
+  }).filter(b=>b.n>0);
+  if(!bins.length){ box.innerHTML=""; return; }
+  const maxV=Math.max(...bins.map(b=>b.long+b.short))||1;
+  const rowH=32,VW=670,PL=80,PR=440,VH=bins.length*rowH+28;
+  let s=`<svg viewBox="0 0 ${VW} ${VH}" role="img" aria-label="按清算距離分佈嘅名目">`;
+  s+=`<text x="6" y="14" class="lg-h">距離分佈（名目 $）</text>`;
+  bins.forEach((b,i)=>{
+    const y=26+i*rowH;
+    const wl=b.long/maxV*(PR-PL), ws=b.short/maxV*(PR-PL);
+    s+=`<text x="6" y="${y+14}" class="lg-w">${b.label}</text>`;
+    s+=`<rect x="${PL}" y="${y+2}" width="${wl}" height="8" fill="#2fbf71" rx="2"><title>多 ${usd(b.long)}</title></rect>`;
+    s+=`<rect x="${PL}" y="${y+12}" width="${ws}" height="8" fill="#ef5b5b" rx="2"><title>空 ${usd(b.short)}</title></rect>`;
+    s+=`<text x="${PL+Math.max(wl,ws)+8}" y="${y+14}" class="lg-s">${b.n} 條 · 多 ${usd(b.long)} / 空 ${usd(b.short)}</text>`;
+  });
+  s+=`</svg>`;
+  box.innerHTML=s;
+}
+["ladMin","ladMax","ladSide","ladLimit"].forEach(id=>{
+  const el=document.getElementById(id);
+  if(el) el.onchange=()=>{ renderLadder(); renderDist(); };
+});
+
+/* 快照數據：只用 v2 自己 repo 嘅 data/（由 v2 自己嘅 whales-data workflow / scripts 產生）。
+   唔讀任何其他 repo。讀唔到就顯示載入失敗。 */
+const SRC="data/";
+async function fetchJson(name,t){
+  const u=SRC+name;
+  const res=await fetch(u+"?t="+t,{cache:"no-store"});
+  if(!res.ok) throw new Error("HTTP "+res.status+" "+u);
+  return await res.json();
+}
+async function load(){
+  try{
+    const t=Date.now();
+    R=await fetchJson("radar.json",t);
+    W=await fetchJson("whales.json",t);
+    render();
+  }catch(e){
+    R=null; W=null;
+    document.getElementById("gen").innerHTML='<span class="dn">載入失敗：'+e+'</span>';
+  }
+}
+document.querySelectorAll("button[data-t]").forEach(b=>b.onclick=()=>{
+  tab=b.dataset.t;
+  document.querySelectorAll("button[data-t]").forEach(x=>x.classList.toggle("on",x===b));
+  render();
+});
+
+/* ---- 自動更新倒計時 ---- */
+const REFRESH_MS=30000;
+let nextAt=Date.now()+REFRESH_MS, busy=false;
+async function refresh(){
+  if(busy) return;
+  busy=true; tick();
+  try{
+    await load();
+    await Promise.all([livePull(), fetchBtcCandles(true)]);
+    if(ladMode==="h") renderLadderH();
+  }
+  finally{ busy=false; nextAt=Date.now()+REFRESH_MS; tick(); }
+}
+function parseHKT(s){
+  if(!s) return null;
+  const m=/(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?/.exec(s);
+  if(!m) return null;
+  return new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+(m[6]||0)).getTime();
+}
+function fmtAge(ms){
+  const s=Math.max(0,Math.round(ms/1000));
+  if(s<60) return s+" 秒前";
+  const m=Math.floor(s/60);
+  if(m<60) return m+" 分鐘前";
+  return Math.floor(m/60)+" 小時前";
+}
+function tick(){
+  const now=Date.now();
+  const left=Math.max(0,Math.ceil((nextAt-now)/1000));
+  const cd=document.getElementById("cd");
+  if(cd) cd.textContent=busy?"更新中…":("自動更新 "+left+"s");
+  const f=document.getElementById("cdFill");
+  if(f) f.style.width=Math.min(100,Math.max(0,(1-(nextAt-now)/REFRESH_MS)*100)).toFixed(1)+"%";
+  const ag=document.getElementById("age");
+  if(ag){
+    const ts=parseHKT(R&&R.generated_hkt);
+    ag.textContent=ts?("快照 "+fmtAge(now-ts)+"（Actions 每 10 分鐘）"):"快照 —";
+  }
+}
+refresh();
+setInterval(refresh,REFRESH_MS);
+setInterval(tick,1000);
+tick();
+if("serviceWorker" in navigator){
+  window.addEventListener("load",()=>{ navigator.serviceWorker.register("sw.js").catch(()=>{}); });
+}
+</script>
+</body>
+</html>
